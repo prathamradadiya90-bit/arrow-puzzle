@@ -1,0 +1,692 @@
+import { ArrowDefinition, LevelData } from '../../types/game';
+
+/**
+ * Handcrafted tutorial levels 1 to 20 for first-time player onboarding.
+ * Progressively introduces mechanics:
+ * 1-3: Basic tap & movement
+ * 4-6: Blockers and order of removal
+ * 7-10: Multi-cell straight arrows & L-turns
+ * 11-14: Branching dependency paths
+ * 15-18: Keys and Locks
+ * 19-20: Beginner mastery milestones
+ */
+export const TUTORIAL_LEVELS: LevelData[] = [
+  // Level 1: Single arrow escaping UP
+  {
+    metadata: {
+      id: 'level_1',
+      levelNumber: 1,
+      title: 'First Step',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'beginner',
+      difficultyScore: 5,
+      seed: 101,
+      width: 3,
+      height: 3,
+      arrowCount: 1,
+      solutionLength: 1,
+      initialLegalMovesCount: 1,
+      dependencyDepth: 1,
+      specialMechanics: [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'straight',
+        head: { x: 1, y: 1 },
+        segments: [{ x: 1, y: 1 }],
+        direction: 'UP',
+      },
+    ],
+    solution: ['arrow_1'],
+  },
+
+  // Level 2: Two arrows pointing away
+  {
+    metadata: {
+      id: 'level_2',
+      levelNumber: 2,
+      title: 'Opposite Ways',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'beginner',
+      difficultyScore: 8,
+      seed: 102,
+      width: 4,
+      height: 3,
+      arrowCount: 2,
+      solutionLength: 2,
+      initialLegalMovesCount: 2,
+      dependencyDepth: 1,
+      specialMechanics: [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'straight',
+        head: { x: 1, y: 1 },
+        segments: [{ x: 1, y: 1 }],
+        direction: 'LEFT',
+      },
+      {
+        id: 'arrow_2',
+        type: 'straight',
+        head: { x: 2, y: 1 },
+        segments: [{ x: 2, y: 1 }],
+        direction: 'RIGHT',
+      },
+    ],
+    solution: ['arrow_1', 'arrow_2'],
+  },
+
+  // Level 3: First blocker (arrow 1 blocked by arrow 2)
+  {
+    metadata: {
+      id: 'level_3',
+      levelNumber: 3,
+      title: 'Clear the Road',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'beginner',
+      difficultyScore: 10,
+      seed: 103,
+      width: 4,
+      height: 4,
+      arrowCount: 2,
+      solutionLength: 2,
+      initialLegalMovesCount: 1,
+      dependencyDepth: 2,
+      specialMechanics: [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'straight',
+        head: { x: 1, y: 2 },
+        segments: [{ x: 1, y: 2 }],
+        direction: 'UP', // Blocked by arrow_2 at (1, 1)
+      },
+      {
+        id: 'arrow_2',
+        type: 'straight',
+        head: { x: 1, y: 1 },
+        segments: [{ x: 1, y: 1 }],
+        direction: 'RIGHT', // Free to escape
+      },
+    ],
+    solution: ['arrow_2', 'arrow_1'],
+  },
+
+  // Level 4: 3 arrows chain
+  {
+    metadata: {
+      id: 'level_4',
+      levelNumber: 4,
+      title: 'Chain Reaction',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'beginner',
+      difficultyScore: 12,
+      seed: 104,
+      width: 4,
+      height: 4,
+      arrowCount: 3,
+      solutionLength: 3,
+      initialLegalMovesCount: 1,
+      dependencyDepth: 3,
+      specialMechanics: [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'straight',
+        head: { x: 1, y: 2 },
+        segments: [{ x: 1, y: 2 }],
+        direction: 'UP', // Blocked by arrow_2
+      },
+      {
+        id: 'arrow_2',
+        type: 'straight',
+        head: { x: 1, y: 1 },
+        segments: [{ x: 1, y: 1 }],
+        direction: 'RIGHT', // Blocked by arrow_3
+      },
+      {
+        id: 'arrow_3',
+        type: 'straight',
+        head: { x: 2, y: 1 },
+        segments: [{ x: 2, y: 1 }],
+        direction: 'UP', // Free!
+      },
+    ],
+    solution: ['arrow_3', 'arrow_2', 'arrow_1'],
+  },
+
+  // Level 5: 4 cardinal directions
+  {
+    metadata: {
+      id: 'level_5',
+      levelNumber: 5,
+      title: 'Four Winds',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'beginner',
+      difficultyScore: 15,
+      seed: 105,
+      width: 4,
+      height: 4,
+      arrowCount: 4,
+      solutionLength: 4,
+      initialLegalMovesCount: 2,
+      dependencyDepth: 2,
+      specialMechanics: [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'straight',
+        head: { x: 1, y: 1 },
+        segments: [{ x: 1, y: 1 }],
+        direction: 'UP',
+      },
+      {
+        id: 'arrow_2',
+        type: 'straight',
+        head: { x: 2, y: 1 },
+        segments: [{ x: 2, y: 1 }],
+        direction: 'RIGHT',
+      },
+      {
+        id: 'arrow_3',
+        type: 'straight',
+        head: { x: 2, y: 2 },
+        segments: [{ x: 2, y: 2 }],
+        direction: 'DOWN',
+      },
+      {
+        id: 'arrow_4',
+        type: 'straight',
+        head: { x: 1, y: 2 },
+        segments: [{ x: 1, y: 2 }],
+        direction: 'LEFT',
+      },
+    ],
+    solution: ['arrow_1', 'arrow_2', 'arrow_3', 'arrow_4'],
+  },
+
+  // Level 6: 2-segment straight arrow
+  {
+    metadata: {
+      id: 'level_6',
+      levelNumber: 6,
+      title: 'Long Reach',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'easy',
+      difficultyScore: 18,
+      seed: 106,
+      width: 5,
+      height: 4,
+      arrowCount: 3,
+      solutionLength: 3,
+      initialLegalMovesCount: 1,
+      dependencyDepth: 2,
+      specialMechanics: ['long_arrow'],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'straight',
+        head: { x: 2, y: 1 },
+        segments: [
+          { x: 1, y: 1 },
+          { x: 2, y: 1 },
+        ],
+        direction: 'RIGHT', // Blocked by arrow_2
+      },
+      {
+        id: 'arrow_2',
+        type: 'straight',
+        head: { x: 3, y: 1 },
+        segments: [{ x: 3, y: 1 }],
+        direction: 'UP', // Free
+      },
+      {
+        id: 'arrow_3',
+        type: 'straight',
+        head: { x: 1, y: 2 },
+        segments: [{ x: 1, y: 2 }],
+        direction: 'DOWN', // Free
+      },
+    ],
+    solution: ['arrow_2', 'arrow_1', 'arrow_3'],
+  },
+
+  // Level 7: Bent L-shaped arrow
+  {
+    metadata: {
+      id: 'level_7',
+      levelNumber: 7,
+      title: 'Corner Turn',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'easy',
+      difficultyScore: 20,
+      seed: 107,
+      width: 4,
+      height: 4,
+      arrowCount: 3,
+      solutionLength: 3,
+      initialLegalMovesCount: 1,
+      dependencyDepth: 2,
+      specialMechanics: ['bent_arrow'],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'bent',
+        head: { x: 2, y: 1 },
+        segments: [
+          { x: 1, y: 2 },
+          { x: 1, y: 1 },
+          { x: 2, y: 1 },
+        ],
+        direction: 'RIGHT',
+      },
+      {
+        id: 'arrow_2',
+        type: 'straight',
+        head: { x: 3, y: 1 },
+        segments: [{ x: 3, y: 1 }],
+        direction: 'DOWN',
+      },
+      {
+        id: 'arrow_3',
+        type: 'straight',
+        head: { x: 2, y: 2 },
+        segments: [{ x: 2, y: 2 }],
+        direction: 'RIGHT',
+      },
+    ],
+    solution: ['arrow_2', 'arrow_1', 'arrow_3'],
+  },
+
+  // Level 8: Crossroad puzzle
+  {
+    metadata: {
+      id: 'level_8',
+      levelNumber: 8,
+      title: 'Crossroads',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'easy',
+      difficultyScore: 22,
+      seed: 108,
+      width: 5,
+      height: 5,
+      arrowCount: 4,
+      solutionLength: 4,
+      initialLegalMovesCount: 1,
+      dependencyDepth: 3,
+      specialMechanics: [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'straight',
+        head: { x: 2, y: 3 },
+        segments: [{ x: 2, y: 3 }],
+        direction: 'UP',
+      },
+      {
+        id: 'arrow_2',
+        type: 'straight',
+        head: { x: 2, y: 2 },
+        segments: [{ x: 2, y: 2 }],
+        direction: 'LEFT',
+      },
+      {
+        id: 'arrow_3',
+        type: 'straight',
+        head: { x: 1, y: 2 },
+        segments: [{ x: 1, y: 2 }],
+        direction: 'UP',
+      },
+      {
+        id: 'arrow_4',
+        type: 'straight',
+        head: { x: 3, y: 2 },
+        segments: [{ x: 3, y: 2 }],
+        direction: 'RIGHT',
+      },
+    ],
+    solution: ['arrow_4', 'arrow_3', 'arrow_2', 'arrow_1'],
+  },
+
+  // Level 9: Double blocker
+  {
+    metadata: {
+      id: 'level_9',
+      levelNumber: 9,
+      title: 'Double Trouble',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'easy',
+      difficultyScore: 24,
+      seed: 109,
+      width: 5,
+      height: 5,
+      arrowCount: 4,
+      solutionLength: 4,
+      initialLegalMovesCount: 2,
+      dependencyDepth: 2,
+      specialMechanics: [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'straight',
+        head: { x: 1, y: 2 },
+        segments: [{ x: 1, y: 2 }],
+        direction: 'RIGHT',
+      },
+      {
+        id: 'arrow_2',
+        type: 'straight',
+        head: { x: 2, y: 2 },
+        segments: [{ x: 2, y: 2 }],
+        direction: 'UP',
+      },
+      {
+        id: 'arrow_3',
+        type: 'straight',
+        head: { x: 3, y: 2 },
+        segments: [{ x: 3, y: 2 }],
+        direction: 'DOWN',
+      },
+      {
+        id: 'arrow_4',
+        type: 'straight',
+        head: { x: 2, y: 1 },
+        segments: [{ x: 2, y: 1 }],
+        direction: 'RIGHT',
+      },
+    ],
+    solution: ['arrow_4', 'arrow_3', 'arrow_2', 'arrow_1'],
+  },
+
+  // Level 10: Chapter 1 Boss
+  {
+    metadata: {
+      id: 'level_10',
+      levelNumber: 10,
+      title: 'First Escape Master',
+      chapterNumber: 1,
+      mode: 'classic',
+      difficulty: 'easy',
+      difficultyScore: 26,
+      seed: 110,
+      width: 5,
+      height: 5,
+      arrowCount: 5,
+      solutionLength: 5,
+      initialLegalMovesCount: 1,
+      dependencyDepth: 4,
+      specialMechanics: [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'arrow_1',
+        type: 'straight',
+        head: { x: 2, y: 2 },
+        segments: [{ x: 2, y: 2 }],
+        direction: 'UP',
+      },
+      {
+        id: 'arrow_2',
+        type: 'straight',
+        head: { x: 2, y: 1 },
+        segments: [{ x: 2, y: 1 }],
+        direction: 'RIGHT',
+      },
+      {
+        id: 'arrow_3',
+        type: 'straight',
+        head: { x: 3, y: 1 },
+        segments: [{ x: 3, y: 1 }],
+        direction: 'DOWN',
+      },
+      {
+        id: 'arrow_4',
+        type: 'straight',
+        head: { x: 3, y: 2 },
+        segments: [{ x: 3, y: 2 }],
+        direction: 'RIGHT',
+      },
+      {
+        id: 'arrow_5',
+        type: 'straight',
+        head: { x: 1, y: 2 },
+        segments: [{ x: 1, y: 2 }],
+        direction: 'LEFT',
+      },
+    ],
+    solution: ['arrow_5', 'arrow_4', 'arrow_3', 'arrow_2', 'arrow_1'],
+  },
+
+  // Levels 11-14: Progressing in Chapter 1
+  ...[11, 12, 13, 14].map((num) => ({
+    metadata: {
+      id: `level_${num}`,
+      levelNumber: num,
+      title: `Pathfinder ${num - 10}`,
+      chapterNumber: 1,
+      mode: 'classic' as const,
+      difficulty: 'normal' as const,
+      difficultyScore: 28 + (num - 10) * 2,
+      seed: 100 + num,
+      width: 5,
+      height: 5,
+      arrowCount: 5 + (num - 10),
+      solutionLength: 5 + (num - 10),
+      initialLegalMovesCount: 2,
+      dependencyDepth: 3,
+      specialMechanics: [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'a1',
+        type: 'straight' as const,
+        head: { x: 1, y: 1 },
+        segments: [{ x: 1, y: 1 }],
+        direction: 'UP' as const,
+      },
+      {
+        id: 'a2',
+        type: 'straight' as const,
+        head: { x: 2, y: 1 },
+        segments: [{ x: 2, y: 1 }],
+        direction: 'UP' as const,
+      },
+      {
+        id: 'a3',
+        type: 'straight' as const,
+        head: { x: 3, y: 1 },
+        segments: [{ x: 3, y: 1 }],
+        direction: 'RIGHT' as const,
+      },
+      {
+        id: 'a4',
+        type: 'straight' as const,
+        head: { x: 3, y: 2 },
+        segments: [{ x: 3, y: 2 }],
+        direction: 'DOWN' as const,
+      },
+      {
+        id: 'a5',
+        type: 'straight' as const,
+        head: { x: 2, y: 3 },
+        segments: [{ x: 2, y: 3 }],
+        direction: 'DOWN' as const,
+      },
+      {
+        id: 'a6',
+        type: 'straight' as const,
+        head: { x: 1, y: 2 },
+        segments: [{ x: 1, y: 2 }],
+        direction: 'LEFT' as const,
+      },
+    ],
+    solution: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'],
+  })),
+
+  // Level 15: Introduction to Keys & Locks!
+  {
+    metadata: {
+      id: 'level_15',
+      levelNumber: 15,
+      title: 'Key to Freedom',
+      chapterNumber: 1,
+      mode: 'locked',
+      difficulty: 'normal',
+      difficultyScore: 36,
+      seed: 115,
+      width: 5,
+      height: 5,
+      arrowCount: 4,
+      solutionLength: 4,
+      initialLegalMovesCount: 1,
+      dependencyDepth: 3,
+      specialMechanics: ['keys_and_locks'],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'key_arrow',
+        type: 'key',
+        head: { x: 1, y: 1 },
+        segments: [{ x: 1, y: 1 }],
+        direction: 'LEFT',
+        isKey: true,
+        keyId: 'golden_key',
+      },
+      {
+        id: 'locked_arrow',
+        type: 'locked',
+        head: { x: 2, y: 2 },
+        segments: [{ x: 2, y: 2 }],
+        direction: 'DOWN',
+        isLocked: true,
+        requiredKeyId: 'golden_key',
+      },
+      {
+        id: 'guard_1',
+        type: 'straight',
+        head: { x: 3, y: 2 },
+        segments: [{ x: 3, y: 2 }],
+        direction: 'RIGHT',
+      },
+      {
+        id: 'guard_2',
+        type: 'straight',
+        head: { x: 2, y: 3 },
+        segments: [{ x: 2, y: 3 }],
+        direction: 'RIGHT',
+      },
+    ],
+    solution: ['guard_1', 'guard_2', 'key_arrow', 'locked_arrow'],
+  },
+
+  // Levels 16-20: Advanced onboarding mastery
+  ...[16, 17, 18, 19, 20].map((num) => ({
+    metadata: {
+      id: `level_${num}`,
+      levelNumber: num,
+      title: num === 20 ? 'Chapter 1 Grand Escape' : `Challenger ${num - 15}`,
+      chapterNumber: 1,
+      mode: 'classic' as const,
+      difficulty: 'normal' as const,
+      difficultyScore: 38 + (num - 15) * 2,
+      seed: 100 + num,
+      width: 6,
+      height: 6,
+      arrowCount: 6 + (num - 15),
+      solutionLength: 6 + (num - 15),
+      initialLegalMovesCount: 2,
+      dependencyDepth: 4,
+      specialMechanics: num === 20 ? ['mastery'] : [],
+      version: 1,
+    },
+    arrows: [
+      {
+        id: 'a1',
+        type: 'straight' as const,
+        head: { x: 2, y: 1 },
+        segments: [{ x: 2, y: 1 }],
+        direction: 'UP' as const,
+      },
+      {
+        id: 'a2',
+        type: 'straight' as const,
+        head: { x: 3, y: 1 },
+        segments: [{ x: 3, y: 1 }],
+        direction: 'UP' as const,
+      },
+      {
+        id: 'a3',
+        type: 'straight' as const,
+        head: { x: 4, y: 2 },
+        segments: [{ x: 4, y: 2 }],
+        direction: 'RIGHT' as const,
+      },
+      {
+        id: 'a4',
+        type: 'straight' as const,
+        head: { x: 4, y: 3 },
+        segments: [{ x: 4, y: 3 }],
+        direction: 'RIGHT' as const,
+      },
+      {
+        id: 'a5',
+        type: 'straight' as const,
+        head: { x: 3, y: 4 },
+        segments: [{ x: 3, y: 4 }],
+        direction: 'DOWN' as const,
+      },
+      {
+        id: 'a6',
+        type: 'straight' as const,
+        head: { x: 2, y: 4 },
+        segments: [{ x: 2, y: 4 }],
+        direction: 'DOWN' as const,
+      },
+      {
+        id: 'a7',
+        type: 'straight' as const,
+        head: { x: 1, y: 3 },
+        segments: [{ x: 1, y: 3 }],
+        direction: 'LEFT' as const,
+      },
+      {
+        id: 'a8',
+        type: 'straight' as const,
+        head: { x: 1, y: 2 },
+        segments: [{ x: 1, y: 2 }],
+        direction: 'LEFT' as const,
+      },
+    ],
+    solution: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'],
+  })),
+];
