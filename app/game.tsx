@@ -12,6 +12,11 @@ import { useSettingsStore } from '../src/stores/settingsStore';
 import { getTheme } from '../src/constants/themes';
 import { LevelManager } from '../src/game/levels/levelManager';
 import { CustomLevelService } from '../src/game/creator/CustomLevelService';
+import { MysteryArtworkService } from '../src/game/mystery/mysteryArtworks';
+import { RescueService } from '../src/game/rescue/rescueScenarios';
+import { BossService } from '../src/game/boss/bossConfigs';
+import { DailyPackManager } from '../src/game/daily/dailyPackManager';
+import { GhostService } from '../src/game/ghost/GhostService';
 import { LevelData } from '../src/types/game';
 import { AdService } from '../src/services/ads/AdService';
 import { AudioService } from '../src/services/audio/AudioService';
@@ -52,12 +57,23 @@ export default function GameScreen() {
       data = LevelManager.getDailyChallenge(todayStr);
     } else if (mode === 'shape') {
       data = LevelManager.getShapeLevel(params.shapeName || 'heart');
+    } else if (mode === 'mystery') {
+      data = MysteryArtworkService.generateMysteryPuzzle(params.shapeName || 'art_kitten');
+    } else if (mode === 'rescue') {
+      data = RescueService.generateRescuePuzzle(params.shapeName || 'rescue_kitten');
+    } else if (mode === 'boss') {
+      const boss = BossService.getBossForLevel(currentLevelNumber) || BossService.getAllBosses()[0];
+      data = BossService.generateBossLevel(boss);
+    } else if (mode === 'daily_pack') {
+      const pIndex = parseInt(params.levelNumber || '1', 10);
+      const todayStr = params.date || new Date().toISOString().split('T')[0];
+      data = DailyPackManager.getDailyPackLevel(todayStr, pIndex);
     } else if (mode === 'endless') {
       data = LevelManager.getEndlessLevel(Date.now(), 0);
     } else if (mode === 'custom' && params.code) {
       data = CustomLevelService.decodeCodeToLevel(params.code);
     } else {
-      // Classic
+      // Classic & Journey
       data = LevelManager.getLevel(currentLevelNumber);
     }
 
@@ -81,6 +97,18 @@ export default function GameScreen() {
         reportMissionProgress('perfect_levels', 1);
       }
       reportMissionProgress('clear_arrows', gameState?.removedArrowIds.length || 0);
+
+      // Save ghost replay for personal best ghost racing
+      if (gameState) {
+        GhostService.saveGhostReplay({
+          levelId: gameState.levelId,
+          totalTimeMs: Date.now() - gameState.startTime,
+          moves: gameState.undoStack.map((m) => ({
+            arrowId: m.arrowId,
+            timestampMs: m.timestamp - gameState.startTime,
+          })),
+        });
+      }
 
       // Check interstitial eligibility at natural transition
       AdService.showInterstitialIfEligible();

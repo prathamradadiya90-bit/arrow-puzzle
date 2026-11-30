@@ -15,6 +15,8 @@ module.exports = {
     }]
   },
   moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1'
+    '^@/(.*)$': '<rootDir>/src/$1',
+    '^expo-haptics$': '<rootDir>/tests/mocks/expoHaptics.js',
+    '^@react-native-async-storage/async-storage$': '<rootDir>/tests/mocks/asyncStorage.js'
   }
 };

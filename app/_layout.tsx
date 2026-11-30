@@ -48,6 +48,11 @@ export default function RootLayout() {
           <Stack.Screen name="creator" options={{ headerShown: false }} />
           <Stack.Screen name="enter-code" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
+          <Stack.Screen name="journey" options={{ headerShown: false }} />
+          <Stack.Screen name="albums" options={{ headerShown: false }} />
+          <Stack.Screen name="daily-pack" options={{ headerShown: false }} />
+          <Stack.Screen name="rescue-select" options={{ headerShown: false }} />
+          <Stack.Screen name="boss" options={{ headerShown: false }} />
         </Stack>
       </GestureHandlerRootView>
     </SafeAreaProvider>

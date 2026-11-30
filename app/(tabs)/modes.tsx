@@ -68,6 +68,16 @@ export default function ModesScreen() {
 
     if (mode.id === 'classic') {
       router.push('/chapters');
+    } else if (mode.id === 'journey') {
+      router.push('/journey');
+    } else if (mode.id === 'mystery') {
+      router.push('/albums');
+    } else if (mode.id === 'rescue') {
+      router.push('/rescue-select');
+    } else if (mode.id === 'daily_pack') {
+      router.push('/daily-pack');
+    } else if (mode.id === 'boss') {
+      router.push('/boss');
     } else if (mode.id === 'custom') {
       router.push('/creator');
     } else {

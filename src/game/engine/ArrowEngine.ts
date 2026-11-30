@@ -8,12 +8,17 @@ import {
   GameState,
   GameStatus,
   HintResult,
+  RescueObjective,
+  SmartHintLevel,
+  SmartHintResult,
+  COMBO_TIERS,
 } from '../../types/game';
 import {
   DIRECTION_VECTORS,
   coordInList,
   coordsEqual,
   coordToString,
+  rotateDirection,
   stringToCoord,
 } from '../../constants/directions';
 
@@ -300,8 +305,15 @@ export class ArrowEngine {
     const comboMultiplier = Math.min(newCombo, 5);
     const moveScore = 100 * comboMultiplier;
 
+    // Check combo tier
+    const matchingTier = COMBO_TIERS.slice()
+      .reverse()
+      .find((t) => newCombo >= t.threshold);
+    const activeComboTier = matchingTier ? matchingTier.label : undefined;
+
     // Check if arrow unlocks any locked arrows (if arrow is a key)
     const unlockedArrowIds: string[] = [];
+    const toggledSwitches: string[] = [];
     const updatedArrows = { ...state.arrows };
 
     if (arrow.isKey && arrow.keyId) {
@@ -316,6 +328,33 @@ export class ArrowEngine {
       }
     }
 
+    // Check if arrow is a switch (rotates / toggles linked arrows)
+    if (arrow.isSwitch && arrow.switchId) {
+      toggledSwitches.push(arrow.switchId);
+      for (const target of Object.values(updatedArrows)) {
+        if (target.switchId === arrow.switchId && target.id !== arrow.id) {
+          updatedArrows[target.id] = {
+            ...target,
+            direction: rotateDirection(target.direction, true),
+          };
+        }
+      }
+    }
+
+    // Mystery mode: track revealed grid cells beneath removed arrow
+    const newlyRevealedCoords = arrow.segments.map((s) => coordToString(s));
+    const updatedRevealedCells = Array.from(
+      new Set([...(state.revealedCells || []), ...newlyRevealedCoords])
+    );
+
+    // Boss mode: track health reduction
+    const updatedBossConfig = state.bossConfig
+      ? {
+          ...state.bossConfig,
+          currentHealth: Math.max(0, state.bossConfig.currentHealth - 1),
+        }
+      : undefined;
+
     const moveRecord: GameMoveRecord = {
       arrowId,
       arrow,
@@ -323,10 +362,30 @@ export class ArrowEngine {
       timestamp: Date.now(),
       escaped: true,
       unlockedArrows: unlockedArrowIds.length > 0 ? unlockedArrowIds : undefined,
+      toggledSwitches: toggledSwitches.length > 0 ? toggledSwitches : undefined,
     };
 
     const totalActiveArrows = Object.keys(state.arrows).length;
-    const isCompleted = newRemovedIds.length >= totalActiveArrows;
+    let isCompleted = newRemovedIds.length >= totalActiveArrows;
+
+    // Rescue mode check: if rescue objective is now clear to exit
+    let updatedRescueObjective = state.rescueObjective
+      ? { ...state.rescueObjective }
+      : undefined;
+
+    if (updatedRescueObjective && !updatedRescueObjective.isRescued) {
+      const rescueCheck = this.checkRescueEscape({
+        ...state,
+        arrows: updatedArrows,
+        removedArrowIds: newRemovedIds,
+      });
+
+      if (rescueCheck.canEscape) {
+        updatedRescueObjective.isRescued = true;
+        updatedRescueObjective.sweptPath = rescueCheck.sweptPath;
+        isCompleted = true; // Rescue achieved!
+      }
+    }
 
     // Star calculation:
     // 3 stars: 0 mistakes, 0 hints used
@@ -351,6 +410,10 @@ export class ArrowEngine {
       score: state.score + moveScore,
       stars: isCompleted ? stars : state.stars,
       status: isCompleted ? 'completed' : 'playing',
+      revealedCells: updatedRevealedCells,
+      bossConfig: updatedBossConfig,
+      rescueObjective: updatedRescueObjective,
+      activeComboTier,
     };
 
     return {
@@ -548,5 +611,185 @@ export class ArrowEngine {
       sweptPath: check.sweptPath,
       explanation,
     };
+  }
+
+  /**
+   * Verifies if rescue target character has an unobstructed escape path to perimeter.
+   */
+  public static checkRescueEscape(state: GameState): {
+    canEscape: boolean;
+    sweptPath: Coord[];
+    blockerIds: string[];
+  } {
+    if (!state.rescueObjective) {
+      return { canEscape: false, sweptPath: [], blockerIds: [] };
+    }
+
+    const { targetCoord, exitDirection } = state.rescueObjective;
+    const occupied = this.buildOccupiedCellsMap(
+      state.arrows,
+      new Set(state.removedArrowIds)
+    );
+    const dirVec = DIRECTION_VECTORS[exitDirection];
+    const sweptPath: Coord[] = [];
+    const blockerIdsSet = new Set<string>();
+
+    let current: Coord = { ...targetCoord };
+    const maxSteps = Math.max(state.width, state.height) * 2;
+    let step = 0;
+
+    while (step < maxSteps) {
+      step++;
+      const nextCoord: Coord = {
+        x: current.x + dirVec.x,
+        y: current.y + dirVec.y,
+      };
+
+      if (!this.isInsideBoard(nextCoord, state.width, state.height, state.boardMask)) {
+        // Exited perimeter safely!
+        return {
+          canEscape: blockerIdsSet.size === 0,
+          sweptPath,
+          blockerIds: Array.from(blockerIdsSet),
+        };
+      }
+
+      sweptPath.push(nextCoord);
+      const blockerId = occupied.get(coordToString(nextCoord));
+      if (blockerId) {
+        blockerIdsSet.add(blockerId);
+        return {
+          canEscape: false,
+          sweptPath,
+          blockerIds: Array.from(blockerIdsSet),
+        };
+      }
+
+      current = nextCoord;
+    }
+
+    return {
+      canEscape: false,
+      sweptPath,
+      blockerIds: Array.from(blockerIdsSet),
+    };
+  }
+
+  /**
+   * 5-Level Smart Hint System (Section 74):
+   * Level 1: Region hint
+   * Level 2: Exact arrow highlight
+   * Level 3: Blocker diagnostic
+   * Level 4: 2-3 step move sequence
+   * Level 5: Guided auto-step
+   */
+  public static generateSmartHint(
+    state: GameState,
+    level: SmartHintLevel = 2,
+    targetArrowId?: string
+  ): SmartHintResult | null {
+    const legalMoves = this.getLegalMoves(state);
+    if (legalMoves.length === 0) {
+      return null;
+    }
+
+    const chosenArrowId = legalMoves.find((id) => state.arrows[id].isKey) || legalMoves[0];
+    const chosenArrow = state.arrows[chosenArrowId];
+    const escapeCheck = this.checkEscape(
+      chosenArrowId,
+      state.arrows,
+      new Set(state.removedArrowIds),
+      state.width,
+      state.height,
+      state.boardMask
+    );
+
+    if (level === 1) {
+      // Region hint: sector of board containing a legal move
+      const minX = Math.max(0, chosenArrow.head.x - 1);
+      const maxX = Math.min(state.width - 1, chosenArrow.head.x + 1);
+      const minY = Math.max(0, chosenArrow.head.y - 1);
+      const maxY = Math.min(state.height - 1, chosenArrow.head.y + 1);
+      const sectorName =
+        chosenArrow.head.y < state.height / 2
+          ? chosenArrow.head.x < state.width / 2 ? 'top-left' : 'top-right'
+          : chosenArrow.head.x < state.width / 2 ? 'bottom-left' : 'bottom-right';
+
+      return {
+        level: 1,
+        region: { minX, maxX, minY, maxY },
+        explanation: `Look closely around the ${sectorName} sector of the board!`,
+      };
+    }
+
+    if (level === 3 && targetArrowId) {
+      // Blocker diagnostic for a user-tapped blocked arrow
+      const blockedCheck = this.checkEscape(
+        targetArrowId,
+        state.arrows,
+        new Set(state.removedArrowIds),
+        state.width,
+        state.height,
+        state.boardMask
+      );
+      return {
+        level: 3,
+        arrowId: targetArrowId,
+        blockerIds: blockedCheck.blockerIds,
+        explanation: `Arrow ${targetArrowId} is blocked by ${blockedCheck.blockerIds.join(', ')}. Free them first!`,
+        sweptPath: blockedCheck.sweptPath,
+      };
+    }
+
+    if (level === 4) {
+      // Sequence hint: next 2-3 legal moves
+      const sequence = legalMoves.slice(0, 3);
+      return {
+        level: 4,
+        sequence,
+        explanation: `Recommended sequence: ${sequence.join(' ➔ ')}`,
+      };
+    }
+
+    // Default Level 2 (or Level 5): Exact arrow highlight
+    return {
+      level,
+      arrowId: chosenArrowId,
+      arrow: chosenArrow,
+      sweptPath: escapeCheck.sweptPath,
+      explanation: chosenArrow.isKey
+        ? `Arrow ${chosenArrowId} is a Key! Removing it will unlock blocked paths.`
+        : `Arrow ${chosenArrowId} has a clean, open exit corridor!`,
+    };
+  }
+
+  /**
+   * Player Frustration Detector (Section 75):
+   * Detects repeated blocked taps, multiple restarts, or inactivity.
+   */
+  public static detectFrustration(params: {
+    blockedTapsCount: number;
+    restartsCount: number;
+    inactiveSeconds: number;
+  }): { isFrustrated: boolean; suggestion?: string } {
+    if (params.blockedTapsCount >= 4) {
+      return {
+        isFrustrated: true,
+        suggestion: 'Arrows only escape when their path is completely clear. Try tapping an unobstructed perimeter arrow!',
+      };
+    }
+    if (params.restartsCount >= 3) {
+      return {
+        isFrustrated: true,
+        suggestion: 'Puzzles can be tricky! Would you like a free Smart Hint to guide your next move?',
+      };
+    }
+    if (params.inactiveSeconds >= 35) {
+      return {
+        isFrustrated: true,
+        suggestion: 'Take your time, or tap Path Preview to inspect escape routes!',
+      };
+    }
+    return { isFrustrated: false };
   }
 }

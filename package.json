@@ -11,6 +11,7 @@
     "test:coverage": "jest --coverage",
     "generate:levels": "ts-node scripts/generate-levels.ts",
     "validate:levels": "ts-node scripts/validate-levels.ts",
+    "stress:test": "ts-node scripts/stress-test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

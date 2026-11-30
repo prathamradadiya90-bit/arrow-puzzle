@@ -1,4 +1,4 @@
-import { ArrowDefinition, BoardMask, GameState } from '../../types/game';
+import { ArrowDefinition, BoardMask, GameState, RescueObjective } from '../../types/game';
 import { ArrowEngine } from '../engine/ArrowEngine';
 
 export interface SolverResult {
@@ -223,6 +223,110 @@ export class PuzzleSolver {
       bottlenecks: 0,
       initialLegalMoves: 0,
       branchingFactors: [],
+    };
+  }
+
+  /**
+   * Validates solvability of Rescue Escape mode puzzles (Section 65).
+   * Finds sequence of arrow removals that clears the escape path for the rescue target.
+   */
+  public static solveRescue(
+    arrows: Record<string, ArrowDefinition>,
+    width: number,
+    height: number,
+    rescueObjective: RescueObjective,
+    mask?: BoardMask
+  ): SolverResult & { rescueStep: number } {
+    const removedIds = new Set<string>();
+    const totalArrows = Object.keys(arrows).length;
+    const solution: string[] = [];
+    const branchingFactors: number[] = [];
+    let bottlenecks = 0;
+    let initialLegalCount = 0;
+    const initialGraph = this.buildDependencyGraph(arrows, removedIds, width, height, mask);
+
+    const mockState: any = {
+      arrows,
+      width,
+      height,
+      boardMask: mask,
+      removedArrowIds: [],
+      rescueObjective,
+    };
+
+    let rescueStep = -1;
+
+    while (removedIds.size < totalArrows) {
+      mockState.removedArrowIds = Array.from(removedIds);
+      const rescueCheck = ArrowEngine.checkRescueEscape(mockState);
+      if (rescueCheck.canEscape) {
+        rescueStep = solution.length;
+        return {
+          isSolvable: true,
+          solution,
+          stepsCount: solution.length,
+          dependencyGraph: initialGraph,
+          bottlenecks,
+          initialLegalMoves: initialLegalCount,
+          branchingFactors,
+          rescueStep,
+        };
+      }
+
+      const available: string[] = [];
+      for (const arrow of Object.values(arrows)) {
+        if (removedIds.has(arrow.id)) continue;
+        if (arrow.isLocked) continue;
+
+        const check = ArrowEngine.checkEscape(
+          arrow.id,
+          arrows,
+          removedIds,
+          width,
+          height,
+          mask
+        );
+        if (check.canEscape) {
+          available.push(arrow.id);
+        }
+      }
+
+      if (removedIds.size === 0) {
+        initialLegalCount = available.length;
+      }
+      branchingFactors.push(available.length);
+
+      if (available.length === 0) {
+        return {
+          isSolvable: false,
+          solution,
+          stepsCount: solution.length,
+          dependencyGraph: initialGraph,
+          bottlenecks,
+          initialLegalMoves: initialLegalCount,
+          branchingFactors,
+          rescueStep: -1,
+        };
+      }
+
+      const chosen = available[0];
+      removedIds.add(chosen);
+      solution.push(chosen);
+    }
+
+    mockState.removedArrowIds = Array.from(removedIds);
+    const finalRescueCheck = ArrowEngine.checkRescueEscape(mockState);
+    const isSolvable = finalRescueCheck.canEscape;
+
+    return {
+      isSolvable,
+      solution,
+      stepsCount: solution.length,
+      dependencyGraph: initialGraph,
+      bottlenecks,
+      initialLegalMoves: initialLegalCount,
+      branchingFactors,
+      rescueStep: isSolvable ? solution.length : -1,
     };
   }
 }
