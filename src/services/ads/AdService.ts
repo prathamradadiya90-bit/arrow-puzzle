@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useWalletStore } from '../../stores/walletStore';
+import { AnalyticsService } from '../analytics/AnalyticsService';
+
+export type ConsentStatus = 'UNKNOWN' | 'PERSONALIZED' | 'NON_PERSONALIZED';
 
 export type AdLifecycleState =
   | 'UNINITIALIZED'
@@ -25,6 +28,7 @@ const DEFAULT_CONFIG: AdFrequencyConfig = {
 };
 
 const NO_ADS_STORAGE_KEY = '@arrow_escape/no_ads_entitlement';
+const CONSENT_STORAGE_KEY = '@arrow_escape/ad_consent_status';
 
 /**
  * Robust Google AdMob Placement Strategy & Lifecycle Controller (Sections 78 & 79).
@@ -37,6 +41,7 @@ const NO_ADS_STORAGE_KEY = '@arrow_escape/no_ads_entitlement';
  */
 export class AdService {
   private static state: AdLifecycleState = 'UNINITIALIZED';
+  private static consentStatus: ConsentStatus = 'UNKNOWN';
   private static lastInterstitialTimestamp = 0;
   private static completedLevelsCount = 0;
   private static hasRemovedAds = false;
@@ -45,13 +50,39 @@ export class AdService {
   public static async initialize(): Promise<void> {
     if (this.state !== 'UNINITIALIZED') return;
     try {
-      const entitlement = await AsyncStorage.getItem(NO_ADS_STORAGE_KEY);
+      const [entitlement, savedConsent] = await Promise.all([
+        AsyncStorage.getItem(NO_ADS_STORAGE_KEY),
+        AsyncStorage.getItem(CONSENT_STORAGE_KEY),
+      ]);
       this.hasRemovedAds = entitlement === 'true';
-      this.state = 'IDLE';
+      if (savedConsent === 'PERSONALIZED' || savedConsent === 'NON_PERSONALIZED') {
+        this.consentStatus = savedConsent;
+        this.state = 'IDLE';
+      } else {
+        this.consentStatus = 'UNKNOWN';
+        this.state = 'CONSENT_REQUIRED';
+      }
     } catch {
       this.hasRemovedAds = false;
       this.state = 'IDLE';
     }
+  }
+
+  public static getConsentStatus(): ConsentStatus {
+    return this.consentStatus;
+  }
+
+  public static async setConsentStatus(status: Exclude<ConsentStatus, 'UNKNOWN'>): Promise<void> {
+    this.consentStatus = status;
+    if (this.state === 'CONSENT_REQUIRED' || this.state === 'UNINITIALIZED') {
+      this.state = 'IDLE';
+    }
+    await AsyncStorage.setItem(CONSENT_STORAGE_KEY, status);
+    AnalyticsService.logConsentUpdated(status);
+  }
+
+  public static canRequestPersonalizedAds(): boolean {
+    return this.consentStatus === 'PERSONALIZED';
   }
 
   public static getLifecycleState(): AdLifecycleState {
@@ -101,6 +132,7 @@ export class AdService {
     try {
       // Simulate / display interstitial with transition
       console.log('[AdMob] Interstitial presented smoothly at natural break.');
+      AnalyticsService.logAdImpression({ adType: 'interstitial' });
       this.state = 'DISMISSED';
       return true;
     } catch (e) {
@@ -140,6 +172,8 @@ export class AdService {
             useWalletStore.getState().addCoins(50, 'Rewarded Video Ad');
           }
 
+          AnalyticsService.logAdImpression({ adType: 'rewarded' });
+          AnalyticsService.logAdReward(options.rewardType);
           options.onRewardEarned();
           this.activeRewardTxId = null;
         }

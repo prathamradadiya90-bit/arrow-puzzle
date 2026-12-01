@@ -57,6 +57,7 @@ export class DatabaseService {
     CUSTOM_LEVELS: '@arrow_escape/custom_levels',
     DAILY_HISTORY: '@arrow_escape/daily_history',
     SETTINGS: '@arrow_escape/settings',
+    ACTIVE_GAME: '@arrow_escape/active_game',
   };
 
   /**
@@ -209,5 +210,34 @@ export class DatabaseService {
 
   public static async saveMissions(periodKey: string, missions: MissionRecord[]): Promise<void> {
     await AsyncStorage.setItem(`${this.KEYS.MISSIONS}_${periodKey}`, JSON.stringify(missions));
+  }
+
+  /**
+   * Active mid-level game state persistence (Save & Resume)
+   */
+  public static async saveActiveGame(payload: { levelData: any; gameState: any }): Promise<void> {
+    try {
+      await AsyncStorage.setItem(this.KEYS.ACTIVE_GAME, JSON.stringify(payload));
+    } catch (e) {
+      console.warn('Failed to save active game', e);
+    }
+  }
+
+  public static async loadActiveGame(): Promise<{ levelData: any; gameState: any } | null> {
+    try {
+      const json = await AsyncStorage.getItem(this.KEYS.ACTIVE_GAME);
+      return json ? JSON.parse(json) : null;
+    } catch (e) {
+      console.warn('Failed to load active game', e);
+      return null;
+    }
+  }
+
+  public static async clearActiveGame(): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(this.KEYS.ACTIVE_GAME);
+    } catch (e) {
+      console.warn('Failed to clear active game', e);
+    }
   }
 }

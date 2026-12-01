@@ -9,6 +9,7 @@ import { ArrowEngine } from '../game/engine/ArrowEngine';
 import { useWalletStore } from './walletStore';
 import { useProgressionStore } from './progressionStore';
 import { ScoreCalculator } from '../game/scoring/ScoreCalculator';
+import { DatabaseService } from '../database/DatabaseService';
 
 interface GameStoreState {
   levelData: LevelData | null;
@@ -21,6 +22,7 @@ interface GameStoreState {
   escapingSweptPath: Coord[] | null;
 
   initLevel: (levelData: LevelData) => void;
+  resumeSavedGame: () => Promise<boolean>;
   tapArrow: (arrowId: string) => {
     success: boolean;
     escaped: boolean;
@@ -93,6 +95,24 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       activeEscapingArrowId: null,
       escapingSweptPath: null,
     });
+    DatabaseService.saveActiveGame({ levelData, gameState: state });
+  },
+
+  resumeSavedGame: async () => {
+    const saved = await DatabaseService.loadActiveGame();
+    if (!saved || !saved.levelData || !saved.gameState) return false;
+    if (saved.gameState.status !== 'playing') return false;
+    set({
+      levelData: saved.levelData,
+      gameState: saved.gameState,
+      blockerHighlights: { arrowIds: [], coords: [] },
+      hintHighlight: null,
+      pathPreview: null,
+      isAnimating: false,
+      activeEscapingArrowId: null,
+      escapingSweptPath: null,
+    });
+    return true;
   },
 
   tapArrow: (arrowId: string) => {
@@ -165,6 +185,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       useWalletStore
         .getState()
         .addCoins(coinsEarned, `Completed ${levelData.metadata.title || levelData.metadata.id}`);
+      DatabaseService.clearActiveGame();
+    } else {
+      DatabaseService.saveActiveGame({ levelData, gameState: moveResult.state });
     }
 
     return {
@@ -225,6 +248,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       hintHighlight: null,
       pathPreview: null,
     });
+    const ld = get().levelData;
+    if (ld) DatabaseService.saveActiveGame({ levelData: ld, gameState: reverted });
   },
 
   redo: () => {
@@ -238,6 +263,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       hintHighlight: null,
       pathPreview: null,
     });
+    const ld = get().levelData;
+    if (ld) DatabaseService.saveActiveGame({ levelData: ld, gameState: redone });
   },
 
   restart: () => {

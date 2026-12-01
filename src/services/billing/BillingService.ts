@@ -1,4 +1,5 @@
 import { AdService } from '../ads/AdService';
+import { AnalyticsService } from '../analytics/AnalyticsService';
 import { useWalletStore } from '../../stores/walletStore';
 import { useProgressionStore } from '../../stores/progressionStore';
 import { THEMES } from '../../constants/themes';
@@ -78,6 +79,9 @@ export class BillingService {
           await unlockItem(`theme_${t.id}`);
         }
       }
+
+      const priceUsd = parseFloat(item.priceFormatted.replace('$', '')) || 0;
+      AnalyticsService.logIapPurchase({ productId: item.productId, priceUsd });
 
       return true;
     } catch (e) {

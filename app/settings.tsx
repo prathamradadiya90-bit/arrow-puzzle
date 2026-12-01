@@ -25,6 +25,7 @@ import { useSettingsStore } from '../src/stores/settingsStore';
 import { getTheme } from '../src/constants/themes';
 import { HapticsService } from '../src/services/haptics/HapticsService';
 import { BillingService } from '../src/services/billing/BillingService';
+import { AdService } from '../src/services/ads/AdService';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -56,6 +57,26 @@ export default function SettingsScreen() {
     Alert.alert(
       'Privacy Policy',
       'Arrow Escape: Daily Brain Puzzle is built offline-first. We do not collect personal identifying information without your consent. Progression data is stored locally on your device.'
+    );
+  };
+
+  const handleConsentPreferences = () => {
+    HapticsService.lightTap();
+    const current = AdService.getConsentStatus();
+    Alert.alert(
+      'Ad Consent Preferences (GDPR/UMP)',
+      `Current preference: ${current}. Choose how advertisements are personalized:`,
+      [
+        {
+          text: 'Personalized Ads',
+          onPress: () => AdService.setConsentStatus('PERSONALIZED'),
+        },
+        {
+          text: 'Non-Personalized Ads',
+          onPress: () => AdService.setConsentStatus('NON_PERSONALIZED'),
+        },
+        { text: 'Cancel', style: 'cancel' },
+      ]
     );
   };
 
@@ -202,6 +223,15 @@ export default function SettingsScreen() {
             <View style={styles.rowLeft}>
               <FileText size={18} color={theme.textPrimary} />
               <Text style={[styles.settingLabel, { color: theme.textPrimary }]}>Privacy Policy</Text>
+            </View>
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          <TouchableOpacity style={styles.actionRow} onPress={handleConsentPreferences}>
+            <View style={styles.rowLeft}>
+              <Shield size={18} color={theme.textPrimary} />
+              <Text style={[styles.settingLabel, { color: theme.textPrimary }]}>Ad Consent Preferences</Text>
             </View>
           </TouchableOpacity>
         </View>

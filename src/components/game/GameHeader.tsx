@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { ChevronLeft, Pause, Star } from 'lucide-react-native';
+import { ChevronLeft, Pause } from 'lucide-react-native';
 import { useGameStore } from '../../stores/gameStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { getTheme } from '../../constants/themes';
+import { ProgressIndicator } from '../ui/DesignSystem';
+import { SPACING, RADII, BORDER_WIDTHS, TYPOGRAPHY } from '../../theme/tokens';
 
 interface GameHeaderProps {
   onBack: () => void;
@@ -19,90 +21,112 @@ export const GameHeader: React.FC<GameHeaderProps> = ({ onBack, onPause }) => {
   if (!gameState || !levelData) return null;
 
   const totalArrows = Object.keys(gameState.arrows).length;
-  const remaining = totalArrows - gameState.removedArrowIds.length;
+  const removedCount = gameState.removedArrowIds.length;
+  const remaining = totalArrows - removedCount;
+  const progress = totalArrows > 0 ? removedCount / totalArrows : 0;
 
   return (
-    <View style={styles.header}>
-      {/* Back button */}
-      <TouchableOpacity
-        style={[styles.iconButton, { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }]}
-        onPress={onBack}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-      >
-        <ChevronLeft size={22} color={theme.textPrimary} />
-      </TouchableOpacity>
+    <View style={styles.wrapper}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          style={[
+            styles.iconButton,
+            { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder },
+          ]}
+          onPress={onBack}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <ChevronLeft size={20} color={theme.textPrimary} strokeWidth={2} />
+        </TouchableOpacity>
 
-      {/* Level Info Center */}
-      <View style={styles.centerContainer}>
-        <Text style={[styles.levelTitle, { color: theme.textPrimary }]}>
-          {levelData.metadata.title || `Level ${levelData.metadata.levelNumber}`}
-        </Text>
-        <View style={styles.metaRow}>
-          <Text style={[styles.difficultyText, { color: theme.accent }]}>
-            {levelData.metadata.difficulty.toUpperCase()}
+        <View style={styles.centerContainer}>
+          <Text style={[TYPOGRAPHY.sectionHeading, { color: theme.textPrimary }]} numberOfLines={1}>
+            {levelData.metadata.title || `Level ${levelData.metadata.levelNumber}`}
           </Text>
-          <View style={styles.dot} />
-          <Text style={[styles.remainingText, { color: theme.textSecondary }]}>
-            {remaining} Remaining
-          </Text>
+          <View style={styles.metaRow}>
+            <Text style={[TYPOGRAPHY.caption, { color: theme.accent }]}>
+              {levelData.metadata.difficulty.toUpperCase()}
+            </Text>
+            <View style={[styles.dot, { backgroundColor: theme.cardBorder }]} />
+            <Text style={[TYPOGRAPHY.counter, { color: theme.textSecondary, fontSize: 12 }]}>
+              {remaining} left
+            </Text>
+            {gameState.mode === 'survival' && gameState.lives !== undefined && (
+              <>
+                <View style={[styles.dot, { backgroundColor: theme.cardBorder }]} />
+                <Text style={[TYPOGRAPHY.counter, { color: theme.blockerWarning, fontSize: 12 }]}>
+                  {gameState.lives} lives
+                </Text>
+              </>
+            )}
+          </View>
         </View>
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Pause"
+          style={[
+            styles.iconButton,
+            { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder },
+          ]}
+          onPress={onPause}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Pause size={18} color={theme.textPrimary} strokeWidth={2} />
+        </TouchableOpacity>
       </View>
 
-      {/* Pause button */}
-      <TouchableOpacity
-        style={[styles.iconButton, { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }]}
-        onPress={onPause}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-      >
-        <Pause size={20} color={theme.textPrimary} />
-      </TouchableOpacity>
+      <View style={styles.progressContainer}>
+        <ProgressIndicator
+          progress={progress}
+          color={theme.accent}
+          trackColor={theme.gridLines}
+          height={3}
+        />
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  wrapper: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.sm,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: SPACING.sm,
   },
   iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
+    width: 40,
+    height: 40,
+    borderRadius: RADII.md,
+    borderWidth: BORDER_WIDTHS.hairline,
     alignItems: 'center',
     justifyContent: 'center',
   },
   centerContainer: {
+    flex: 1,
     alignItems: 'center',
-  },
-  levelTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    paddingHorizontal: SPACING.sm,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 4,
-  },
-  difficultyText: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    marginTop: 2,
   },
   dot: {
-    width: 4,
-    height: 4,
+    width: 3,
+    height: 3,
     borderRadius: 2,
-    backgroundColor: '#64748B',
-    marginHorizontal: 6,
+    marginHorizontal: SPACING.sm,
   },
-  remainingText: {
-    fontSize: 12,
-    fontWeight: '500',
+  progressContainer: {
+    paddingTop: SPACING.xs,
+    paddingBottom: SPACING.xs,
   },
 });

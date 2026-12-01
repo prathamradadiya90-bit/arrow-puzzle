@@ -14,16 +14,16 @@ import Svg, {
   Polygon,
   Rect,
   G,
-  Line,
   Text as SvgText,
 } from 'react-native-svg';
+import { Zap } from 'lucide-react-native';
 import { ArrowDefinition, Coord, Direction } from '../../types/game';
 import { useGameStore } from '../../stores/gameStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { getTheme } from '../../constants/themes';
 import { HapticsService } from '../../services/haptics/HapticsService';
 import { AudioService } from '../../services/audio/AudioService';
-import { coordToString } from '../../constants/directions';
+import { coordToString, DIRECTION_VECTORS } from '../../constants/directions';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -39,12 +39,15 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
   const tapArrow = useGameStore((state) => state.tapArrow);
   const rotateArrow = useGameStore((state) => state.rotateArrow);
   const finishEscape = useGameStore((state) => state.finishEscapeAnimation);
+  const activeEscapingArrowId = useGameStore((state) => state.activeEscapingArrowId);
 
   const selectedThemeId = useSettingsStore((state) => state.selectedThemeId);
+  const reducedMotion = useSettingsStore((state) => state.reducedMotion);
   const theme = getTheme(selectedThemeId);
 
-  // Shake animation for blocked arrows
+  // Shake animation for blocked arrows & slide animation for escaping arrows
   const shakeAnim = useRef(new Animated.Value(0)).current;
+  const escapeAnim = useRef(new Animated.Value(0)).current;
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -108,10 +111,14 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
           const updatedCombo = useGameStore.getState().gameState?.combo || 1;
           AudioService.playEscape(updatedCombo);
           HapticsService.mediumTap();
-          if (animTimerRef.current) clearTimeout(animTimerRef.current);
-          animTimerRef.current = setTimeout(() => {
+          escapeAnim.setValue(0);
+          Animated.timing(escapeAnim, {
+            toValue: 1,
+            duration: reducedMotion ? 80 : 280,
+            useNativeDriver: true,
+          }).start(() => {
             finishEscape(arrow.id);
-          }, 350);
+          });
         } else if (arrow.canRotate && rotateArrow(arrow.id)) {
           AudioService.playUndo();
           HapticsService.lightTap();
@@ -375,11 +382,12 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
         </View>
       )}
 
-      {/* Combo Tier Float Banner (Section 67) */}
+      {/* Combo Tier Float Banner (Flat, zero shadow, no emoji) */}
       {activeComboTier && combo >= 3 && (
-        <View style={styles.comboBanner}>
+        <View style={[styles.comboBanner, { backgroundColor: theme.accent }]}>
+          <Zap size={13} color="#FFFFFF" strokeWidth={2.5} style={{ marginRight: 5 }} />
           <Text style={styles.comboBannerText}>
-            🔥 {activeComboTier} ({combo}x Combo)
+            {activeComboTier} · {combo}x
           </Text>
         </View>
       )}
@@ -446,6 +454,37 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
               {/* All active arrows */}
               {Object.values(arrows).map((arrow) => renderArrow(arrow))}
             </Svg>
+
+            {/* Smooth Escaping Arrow Overlay */}
+            {activeEscapingArrowId && arrows[activeEscapingArrowId] && (() => {
+              const escArrow = arrows[activeEscapingArrowId];
+              const dirVec = DIRECTION_VECTORS[escArrow.direction];
+              const translateX = escapeAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, dirVec.x * boardPixelWidth * 0.85],
+              });
+              const translateY = escapeAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, dirVec.y * boardPixelHeight * 0.85],
+              });
+              const opacity = escapeAnim.interpolate({
+                inputRange: [0, 0.7, 1],
+                outputRange: [1, 0.9, 0],
+              });
+              return (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    StyleSheet.absoluteFillObject,
+                    { opacity, transform: [{ translateX }, { translateY }] },
+                  ]}
+                >
+                  <Svg width={boardPixelWidth} height={boardPixelHeight}>
+                    {renderArrow({ ...escArrow, id: `${escArrow.id}_esc` })}
+                  </Svg>
+                </Animated.View>
+              );
+            })()}
           </View>
         </TouchableWithoutFeedback>
       </Animated.View>
@@ -455,66 +494,59 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 24,
-    borderWidth: 2,
+    borderRadius: 16,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
     marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 8,
   },
   bossHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '90%',
     maxWidth: 380,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    borderRadius: 12,
+    borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    marginBottom: 6,
+    marginBottom: 8,
   },
   bossAvatar: {
-    fontSize: 24,
+    fontSize: 22,
   },
   bossName: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   bossHealthText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   bossHealthTrack: {
-    height: 8,
-    borderRadius: 4,
+    height: 6,
+    borderRadius: 3,
     overflow: 'hidden',
     marginTop: 4,
   },
   bossHealthFill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: 3,
   },
   comboBanner: {
-    backgroundColor: '#EC4899',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 14,
-    marginBottom: 4,
-    shadowColor: '#EC4899',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.5,
-    shadowRadius: 6,
-    elevation: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 10,
+    marginBottom: 6,
   },
   comboBannerText: {
     color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 13,
-    letterSpacing: 0.5,
+    fontWeight: '700',
+    fontSize: 12,
+    letterSpacing: 0.3,
+    fontVariant: ['tabular-nums'],
   },
 });

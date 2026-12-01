@@ -15,9 +15,12 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: theme.cardBackground,
           borderTopColor: theme.cardBorder,
-          height: 64,
+          borderTopWidth: 1,
+          elevation: 0,
+          shadowOpacity: 0,
+          height: 62,
           paddingBottom: 8,
-          paddingTop: 8,
+          paddingTop: 6,
         },
         tabBarActiveTintColor: theme.accent,
         tabBarInactiveTintColor: theme.textSecondary,
@@ -31,35 +34,35 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, size }) => <Home size={22} color={color} />,
+          tabBarIcon: ({ color }) => <Home size={20} color={color} strokeWidth={2} />,
         }}
       />
       <Tabs.Screen
         name="modes"
         options={{
           title: 'Modes',
-          tabBarIcon: ({ color, size }) => <Compass size={22} color={color} />,
+          tabBarIcon: ({ color }) => <Compass size={20} color={color} strokeWidth={2} />,
         }}
       />
       <Tabs.Screen
         name="daily"
         options={{
           title: 'Daily',
-          tabBarIcon: ({ color, size }) => <Calendar size={22} color={color} />,
+          tabBarIcon: ({ color }) => <Calendar size={20} color={color} strokeWidth={2} />,
         }}
       />
       <Tabs.Screen
         name="shop"
         options={{
           title: 'Store',
-          tabBarIcon: ({ color, size }) => <ShoppingBag size={22} color={color} />,
+          tabBarIcon: ({ color }) => <ShoppingBag size={20} color={color} strokeWidth={2} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, size }) => <User size={22} color={color} />,
+          tabBarIcon: ({ color }) => <User size={20} color={color} strokeWidth={2} />,
         }}
       />
     </Tabs>
