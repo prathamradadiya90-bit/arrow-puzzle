@@ -87,8 +87,30 @@ export class DatabaseService {
     };
   }
 
+  private static statsWriteQueue: Promise<void> = Promise.resolve();
+
   public static async savePlayerStats(stats: PlayerStatsRecord): Promise<void> {
-    await AsyncStorage.setItem(this.KEYS.PLAYER_STATS, JSON.stringify(stats));
+    this.statsWriteQueue = this.statsWriteQueue.then(() =>
+      AsyncStorage.setItem(this.KEYS.PLAYER_STATS, JSON.stringify(stats))
+    );
+    await this.statsWriteQueue;
+  }
+
+  /**
+   * Atomically reads, transforms, and persists player stats using a serialized queue
+   * so concurrent updates (e.g. progression XP + wallet coins) never clobber each other.
+   */
+  public static async updatePlayerStats(
+    updater: (current: PlayerStatsRecord) => PlayerStatsRecord
+  ): Promise<PlayerStatsRecord> {
+    let result!: PlayerStatsRecord;
+    this.statsWriteQueue = this.statsWriteQueue.then(async () => {
+      const current = await this.getPlayerStats();
+      result = updater(current);
+      await AsyncStorage.setItem(this.KEYS.PLAYER_STATS, JSON.stringify(result));
+    });
+    await this.statsWriteQueue;
+    return result;
   }
 
   /**

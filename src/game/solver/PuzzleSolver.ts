@@ -53,6 +53,7 @@ export class PuzzleSolver {
     mask?: BoardMask
   ): SolverResult {
     const removedIds = new Set<string>();
+    const unlockedIds = new Set<string>();
     const totalArrows = Object.keys(arrows).length;
     const solution: string[] = [];
     const branchingFactors: number[] = [];
@@ -67,11 +68,15 @@ export class PuzzleSolver {
       const available: string[] = [];
       for (const arrow of Object.values(arrows)) {
         if (removedIds.has(arrow.id)) continue;
-        if (arrow.isLocked) continue;
+        if (arrow.isLocked && !unlockedIds.has(arrow.id)) continue;
+
+        const simArrows = unlockedIds.size > 0
+          ? { ...arrows, [arrow.id]: { ...arrow, isLocked: false } }
+          : arrows;
 
         const check = ArrowEngine.checkEscape(
           arrow.id,
-          arrows,
+          simArrows,
           removedIds,
           width,
           height,
@@ -110,11 +115,11 @@ export class PuzzleSolver {
       removedIds.add(chosen);
       solution.push(chosen);
 
-      // If key, unlock matching locks
+      // If key, track unlocked locks locally without mutating input arrows
       if (arrows[chosen].isKey && arrows[chosen].keyId) {
         for (const target of Object.values(arrows)) {
           if (target.isLocked && target.requiredKeyId === arrows[chosen].keyId) {
-            target.isLocked = false;
+            unlockedIds.add(target.id);
           }
         }
       }

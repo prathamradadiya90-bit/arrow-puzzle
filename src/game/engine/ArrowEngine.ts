@@ -49,6 +49,9 @@ export class ArrowEngine {
     height: number,
     mask?: BoardMask
   ): boolean {
+    if (!Number.isInteger(coord.x) || !Number.isInteger(coord.y)) {
+      return false;
+    }
     if (coord.x < 0 || coord.x >= width || coord.y < 0 || coord.y >= height) {
       return false;
     }
@@ -347,23 +350,22 @@ export class ArrowEngine {
       new Set([...(state.revealedCells || []), ...newlyRevealedCoords])
     );
 
-    // Boss mode: track health reduction
+    // Boss mode: track health reduction and phase progression
     const updatedBossConfig = state.bossConfig
-      ? {
-          ...state.bossConfig,
-          currentHealth: Math.max(0, state.bossConfig.currentHealth - 1),
-        }
+      ? (() => {
+          const nextHealth = Math.max(0, state.bossConfig.currentHealth - 1);
+          const ratio = state.bossConfig.maxHealth > 0 ? nextHealth / state.bossConfig.maxHealth : 0;
+          const nextPhase = Math.min(
+            state.bossConfig.totalPhases,
+            Math.max(1, Math.ceil((1 - ratio) * state.bossConfig.totalPhases) || 1)
+          );
+          return {
+            ...state.bossConfig,
+            currentHealth: nextHealth,
+            phase: nextPhase,
+          };
+        })()
       : undefined;
-
-    const moveRecord: GameMoveRecord = {
-      arrowId,
-      arrow,
-      moveIndex: state.movesCount,
-      timestamp: Date.now(),
-      escaped: true,
-      unlockedArrows: unlockedArrowIds.length > 0 ? unlockedArrowIds : undefined,
-      toggledSwitches: toggledSwitches.length > 0 ? toggledSwitches : undefined,
-    };
 
     const totalActiveArrows = Object.keys(state.arrows).length;
     let isCompleted = newRemovedIds.length >= totalActiveArrows;
@@ -372,6 +374,7 @@ export class ArrowEngine {
     let updatedRescueObjective = state.rescueObjective
       ? { ...state.rescueObjective }
       : undefined;
+    let triggeredRescue = false;
 
     if (updatedRescueObjective && !updatedRescueObjective.isRescued) {
       const rescueCheck = this.checkRescueEscape({
@@ -384,8 +387,20 @@ export class ArrowEngine {
         updatedRescueObjective.isRescued = true;
         updatedRescueObjective.sweptPath = rescueCheck.sweptPath;
         isCompleted = true; // Rescue achieved!
+        triggeredRescue = true;
       }
     }
+
+    const moveRecord: GameMoveRecord = {
+      arrowId,
+      arrow,
+      moveIndex: state.movesCount,
+      timestamp: Date.now(),
+      escaped: true,
+      unlockedArrows: unlockedArrowIds.length > 0 ? unlockedArrowIds : undefined,
+      toggledSwitches: toggledSwitches.length > 0 ? toggledSwitches : undefined,
+      isRescueEscape: triggeredRescue || undefined,
+    };
 
     // Star calculation:
     // 3 stars: 0 mistakes, 0 hints used
@@ -451,6 +466,48 @@ export class ArrowEngine {
       }
     }
 
+    // Reverse switch toggles (rotate linked arrows counter-clockwise)
+    if (lastMove.toggledSwitches) {
+      for (const switchId of lastMove.toggledSwitches) {
+        for (const target of Object.values(updatedArrows)) {
+          if (target.switchId === switchId && target.id !== lastMove.arrowId) {
+            updatedArrows[target.id] = {
+              ...target,
+              direction: rotateDirection(target.direction, false),
+            };
+          }
+        }
+      }
+    }
+
+    // Recompute revealedCells for Mystery mode
+    const updatedRevealedCells = state.mysteryArtwork
+      ? Array.from(
+          new Set(
+            newRemovedIds.flatMap((id) =>
+              (updatedArrows[id]?.segments || []).map((s) => coordToString(s))
+            )
+          )
+        )
+      : state.revealedCells;
+
+    // Restore boss health if in Boss mode
+    const updatedBossConfig = state.bossConfig
+      ? {
+          ...state.bossConfig,
+          currentHealth: Math.min(state.bossConfig.maxHealth, state.bossConfig.currentHealth + 1),
+        }
+      : undefined;
+
+    // Revert rescue status if this move triggered the rescue
+    const updatedRescueObjective = state.rescueObjective
+      ? {
+          ...state.rescueObjective,
+          isRescued: lastMove.isRescueEscape ? false : state.rescueObjective.isRescued,
+          sweptPath: lastMove.isRescueEscape ? undefined : state.rescueObjective.sweptPath,
+        }
+      : undefined;
+
     return {
       ...state,
       status: 'playing',
@@ -461,6 +518,9 @@ export class ArrowEngine {
       movesCount: Math.max(0, state.movesCount - 1),
       combo: 0,
       isPerfect: false,
+      revealedCells: updatedRevealedCells,
+      bossConfig: updatedBossConfig,
+      rescueObjective: updatedRescueObjective,
     };
   }
 
@@ -506,6 +566,13 @@ export class ArrowEngine {
       elapsedTime: 0,
       isPerfect: true,
       hintsRemaining: initialState.hintsRemaining,
+      revealedCells: initialState.mysteryArtwork ? [] : undefined,
+      rescueObjective: initialState.rescueObjective
+        ? { ...initialState.rescueObjective, isRescued: false, sweptPath: undefined }
+        : undefined,
+      bossConfig: initialState.bossConfig
+        ? { ...initialState.bossConfig, currentHealth: initialState.bossConfig.maxHealth, phase: 1 }
+        : undefined,
     };
   }
 

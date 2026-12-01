@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { GameHeader } from '../src/components/game/GameHeader';
@@ -36,19 +36,31 @@ export default function GameScreen() {
   const gameState = useGameStore((state) => state.gameState);
   const initLevel = useGameStore((state) => state.initLevel);
   const restart = useGameStore((state) => state.restart);
+  const reviveSurvival = useGameStore((state) => state.reviveSurvival);
 
   const selectedThemeId = useSettingsStore((state) => state.selectedThemeId);
   const theme = getTheme(selectedThemeId);
 
   const [isPauseVisible, setPauseVisible] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [currentLevelNumber, setCurrentLevelNumber] = useState(
     parseInt(params.levelNumber || '1', 10)
   );
+
+  useEffect(() => {
+    if (params.levelNumber) {
+      const parsed = parseInt(params.levelNumber, 10);
+      if (!isNaN(parsed)) {
+        setCurrentLevelNumber(parsed);
+      }
+    }
+  }, [params.levelNumber]);
 
   const reportMissionProgress = useMissionStore((state) => state.reportProgress);
 
   // Load level based on params
   useEffect(() => {
+    setLoadError(null);
     let data: LevelData | null = null;
     const mode = params.mode || 'classic';
 
@@ -65,13 +77,16 @@ export default function GameScreen() {
       const boss = BossService.getBossForLevel(currentLevelNumber) || BossService.getAllBosses()[0];
       data = BossService.generateBossLevel(boss);
     } else if (mode === 'daily_pack') {
-      const pIndex = parseInt(params.levelNumber || '1', 10);
+      const pIndex = currentLevelNumber;
       const todayStr = params.date || new Date().toISOString().split('T')[0];
       data = DailyPackManager.getDailyPackLevel(todayStr, pIndex);
     } else if (mode === 'endless') {
       data = LevelManager.getEndlessLevel(Date.now(), 0);
     } else if (mode === 'custom' && params.code) {
       data = CustomLevelService.decodeCodeToLevel(params.code);
+      if (!data) {
+        setLoadError('Invalid or unsolvable custom puzzle code.');
+      }
     } else {
       // Classic & Journey
       data = LevelManager.getLevel(currentLevelNumber);
@@ -116,7 +131,9 @@ export default function GameScreen() {
   }, [isCompleted]);
 
   const handleNextLevel = () => {
-    if (params.mode === 'classic') {
+    if (params.mode === 'classic' || !params.mode) {
+      setCurrentLevelNumber((prev) => prev + 1);
+    } else if (params.mode === 'daily_pack' && currentLevelNumber < 5) {
       setCurrentLevelNumber((prev) => prev + 1);
     } else if (params.mode === 'endless') {
       const nextEndless = LevelManager.getEndlessLevel(Date.now(), (gameState?.movesCount || 0) + 1);
@@ -135,6 +152,22 @@ export default function GameScreen() {
     router.replace('/(tabs)');
   };
 
+  if (loadError) {
+    return (
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background, padding: 24 }]}>
+        <Text style={{ color: theme.textPrimary, fontSize: 18, fontWeight: '700', marginBottom: 12 }}>
+          {loadError}
+        </Text>
+        <TouchableOpacity
+          style={{ backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 14 }}
+          onPress={() => router.back()}
+        >
+          <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Go Back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   if (!gameState) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
@@ -142,6 +175,8 @@ export default function GameScreen() {
       </View>
     );
   }
+
+  const isFailed = gameState.status === 'failed';
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
@@ -174,6 +209,38 @@ export default function GameScreen() {
         }}
         onHome={handleHome}
       />
+
+      {/* Out of Lives / Failed Overlay */}
+      {isFailed && (
+        <View style={styles.failedOverlay}>
+          <View style={[styles.failedCard, { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }]}>
+            <Text style={[styles.failedTitle, { color: theme.textPrimary }]}>Out of Lives!</Text>
+            <Text style={[styles.failedSubtitle, { color: theme.textSecondary }]}>
+              Try again or watch a short ad to continue with +1 life.
+            </Text>
+            <TouchableOpacity
+              style={[styles.failedBtn, { backgroundColor: theme.accent }]}
+              onPress={() => {
+                AdService.showRewardedAd({
+                  rewardType: 'survival_continue',
+                  onRewardEarned: () => reviveSurvival(),
+                });
+              }}
+            >
+              <Text style={styles.failedBtnText}>Continue (+1 Life)</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.failedBtn, { backgroundColor: '#475569', marginTop: 10 }]}
+              onPress={handleReplay}
+            >
+              <Text style={styles.failedBtnText}>Restart Level</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={{ marginTop: 14 }} onPress={handleHome}>
+              <Text style={{ color: theme.textSecondary, fontWeight: '600' }}>Home</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -192,5 +259,41 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  failedOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  failedCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    padding: 24,
+    alignItems: 'center',
+  },
+  failedTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    marginBottom: 8,
+  },
+  failedSubtitle: {
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  failedBtn: {
+    width: '100%',
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  failedBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 15,
   },
 });

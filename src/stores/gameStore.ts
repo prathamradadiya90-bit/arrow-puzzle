@@ -28,6 +28,8 @@ interface GameStoreState {
     blockers: string[];
   };
   finishEscapeAnimation: (arrowId: string) => void;
+  rotateArrow: (arrowId: string) => boolean;
+  reviveSurvival: () => void;
   undo: () => void;
   redo: () => void;
   restart: () => void;
@@ -75,6 +77,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       hintsRemaining: 3,
       isPerfect: true,
       lives: levelData.metadata.mode === 'survival' ? 3 : undefined,
+      rescueObjective: levelData.rescueObjective ? { ...levelData.rescueObjective } : undefined,
+      mysteryArtwork: levelData.mysteryArtwork,
+      revealedCells: levelData.mysteryArtwork ? [] : undefined,
+      bossConfig: levelData.bossConfig ? { ...levelData.bossConfig } : undefined,
     };
 
     set({
@@ -156,7 +162,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         levelData.metadata.difficulty,
         true
       );
-      useWalletStore.getState().addCoins(coinsEarned, `Completed ${levelData.metadata.title}`);
+      useWalletStore
+        .getState()
+        .addCoins(coinsEarned, `Completed ${levelData.metadata.title || levelData.metadata.id}`);
     }
 
     return {
@@ -175,6 +183,35 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         escapingSweptPath: null,
       });
     }
+  },
+
+  rotateArrow: (arrowId: string) => {
+    const { gameState, isAnimating } = get();
+    if (!gameState || gameState.status !== 'playing' || isAnimating) return false;
+    const res = ArrowEngine.rotateArrow(gameState, arrowId, true);
+    if (res.success) {
+      set({
+        gameState: res.state,
+        blockerHighlights: { arrowIds: [], coords: [] },
+        hintHighlight: null,
+        pathPreview: null,
+      });
+      return true;
+    }
+    return false;
+  },
+
+  reviveSurvival: () => {
+    const { gameState } = get();
+    if (!gameState || gameState.status !== 'failed') return;
+    set({
+      gameState: {
+        ...gameState,
+        status: 'playing',
+        lives: 1,
+      },
+      blockerHighlights: { arrowIds: [], coords: [] },
+    });
   },
 
   undo: () => {

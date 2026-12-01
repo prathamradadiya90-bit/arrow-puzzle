@@ -46,9 +46,14 @@ export class CustomLevelService {
         : Buffer.from(code, 'base64').toString('utf-8');
 
       const [dimPart, arrowsPart] = raw.split(':');
+      if (!dimPart || !arrowsPart) return null;
+
       const [widthStr, heightStr] = dimPart.split('x');
       const width = parseInt(widthStr, 10);
       const height = parseInt(heightStr, 10);
+      if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2 || width > 15 || height > 15) {
+        return null;
+      }
 
       const dirMap: Record<string, any> = {
         U: 'UP',
@@ -57,21 +62,31 @@ export class CustomLevelService {
         R: 'RIGHT',
       };
 
-      const arrowTokens = arrowsPart.split('-');
+      const arrowTokens = arrowsPart.split('-').filter(Boolean);
+      if (arrowTokens.length === 0) return null;
+
       const arrows: ArrowDefinition[] = arrowTokens.map((token, idx) => {
         const [dirChar, segsStr] = token.split('_');
-        const segTokens = segsStr.split('.');
+        if (!dirChar || !segsStr || !dirMap[dirChar]) {
+          throw new Error('Invalid arrow token');
+        }
+        const segTokens = segsStr.split('.').filter(Boolean);
         const segments = segTokens.map((s) => {
-          const [x, y] = s.split(',').map(Number);
+          const [xStr, yStr] = s.split(',');
+          const x = Number(xStr);
+          const y = Number(yStr);
+          if (!Number.isInteger(x) || !Number.isInteger(y)) {
+            throw new Error('Invalid segment coordinate');
+          }
           return { x, y };
         });
         const head = segments[segments.length - 1];
         return {
           id: `custom_${idx + 1}`,
-          type: segments.length > 1 ? 'straight' : 'straight',
+          type: 'straight',
           head,
           segments,
-          direction: dirMap[dirChar] || 'UP',
+          direction: dirMap[dirChar],
         };
       });
 

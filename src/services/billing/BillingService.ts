@@ -1,6 +1,7 @@
 import { AdService } from '../ads/AdService';
 import { useWalletStore } from '../../stores/walletStore';
 import { useProgressionStore } from '../../stores/progressionStore';
+import { THEMES } from '../../constants/themes';
 
 export interface ProductCatalogItem {
   productId: string;
@@ -72,6 +73,10 @@ export class BillingService {
 
       if (productId === 'coins_legend_pack') {
         await AdService.grantNoAdsEntitlement();
+        const unlockItem = useProgressionStore.getState().unlockItem;
+        for (const t of Object.values(THEMES)) {
+          await unlockItem(`theme_${t.id}`);
+        }
       }
 
       return true;

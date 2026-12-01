@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -37,6 +37,7 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
   const hintHighlight = useGameStore((state) => state.hintHighlight);
   const pathPreview = useGameStore((state) => state.pathPreview);
   const tapArrow = useGameStore((state) => state.tapArrow);
+  const rotateArrow = useGameStore((state) => state.rotateArrow);
   const finishEscape = useGameStore((state) => state.finishEscapeAnimation);
 
   const selectedThemeId = useSettingsStore((state) => state.selectedThemeId);
@@ -44,6 +45,15 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
 
   // Shake animation for blocked arrows
   const shakeAnim = useRef(new Animated.Value(0)).current;
+  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (animTimerRef.current) {
+        clearTimeout(animTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!gameState) return null;
 
@@ -95,11 +105,16 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
         // Tap this arrow
         const result = tapArrow(arrow.id);
         if (result.success && result.escaped) {
-          AudioService.playEscape(gameState.combo);
+          const updatedCombo = useGameStore.getState().gameState?.combo || 1;
+          AudioService.playEscape(updatedCombo);
           HapticsService.mediumTap();
-          setTimeout(() => {
+          if (animTimerRef.current) clearTimeout(animTimerRef.current);
+          animTimerRef.current = setTimeout(() => {
             finishEscape(arrow.id);
           }, 350);
+        } else if (arrow.canRotate && rotateArrow(arrow.id)) {
+          AudioService.playUndo();
+          HapticsService.lightTap();
         } else {
           // Blocked!
           AudioService.playBlocked();

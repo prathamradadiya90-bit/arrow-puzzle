@@ -123,6 +123,7 @@ export class BossService {
       allowKeys: true,
     });
 
+    const actualHealth = Math.max(1, level.arrows.length);
     level.metadata.id = `boss_${boss.bossId}`;
     level.metadata.title = `${boss.name} (Boss)`;
     level.metadata.mode = 'boss';
@@ -131,8 +132,8 @@ export class BossService {
       name: boss.name,
       title: boss.title,
       avatar: boss.avatar,
-      maxHealth: boss.maxHealth,
-      currentHealth: boss.maxHealth,
+      maxHealth: actualHealth,
+      currentHealth: actualHealth,
       phase: 1,
       totalPhases: boss.totalPhases,
     };

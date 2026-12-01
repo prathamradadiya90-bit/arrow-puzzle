@@ -37,8 +37,6 @@ export const useWalletStore = create<WalletState>((set, get) => ({
 
   addCoins: async (amount: number, reason: string) => {
     if (amount <= 0) return;
-    const current = get().coins;
-    const newTotal = current + amount;
 
     const tx: WalletTransactionRecord = {
       id: `tx_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
@@ -47,25 +45,39 @@ export const useWalletStore = create<WalletState>((set, get) => ({
       timestamp: Date.now(),
     };
 
+    const updated = await DatabaseService.updatePlayerStats((stats) => ({
+      ...stats,
+      coins: stats.coins + amount,
+    }));
+
     set((state) => ({
-      coins: newTotal,
+      coins: updated.coins,
       transactions: [tx, ...state.transactions],
     }));
 
-    const stats = await DatabaseService.getPlayerStats();
-    stats.coins = newTotal;
-    await DatabaseService.savePlayerStats(stats);
     await DatabaseService.recordTransaction(tx);
   },
 
   spendCoins: async (amount: number, reason: string) => {
     if (amount <= 0) return true;
-    const current = get().coins;
-    if (current < amount) {
+    if (get().coins < amount) {
       return false; // Insufficient funds
     }
 
-    const newTotal = current - amount;
+    let success = false;
+    const updated = await DatabaseService.updatePlayerStats((stats) => {
+      if (stats.coins < amount) {
+        return stats;
+      }
+      success = true;
+      return {
+        ...stats,
+        coins: stats.coins - amount,
+      };
+    });
+
+    if (!success) return false;
+
     const tx: WalletTransactionRecord = {
       id: `tx_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
       amount: -amount,
@@ -74,52 +86,51 @@ export const useWalletStore = create<WalletState>((set, get) => ({
     };
 
     set((state) => ({
-      coins: newTotal,
+      coins: updated.coins,
       transactions: [tx, ...state.transactions],
     }));
 
-    const stats = await DatabaseService.getPlayerStats();
-    stats.coins = newTotal;
-    await DatabaseService.savePlayerStats(stats);
     await DatabaseService.recordTransaction(tx);
     return true;
   },
 
   addHints: async (count: number) => {
-    const newCount = get().hints + count;
-    set({ hints: newCount });
-    const stats = await DatabaseService.getPlayerStats();
-    stats.hints = newCount;
-    await DatabaseService.savePlayerStats(stats);
+    const updated = await DatabaseService.updatePlayerStats((stats) => ({
+      ...stats,
+      hints: stats.hints + count,
+    }));
+    set({ hints: updated.hints });
   },
 
   useHint: async () => {
-    const current = get().hints;
-    if (current <= 0) return false;
-    const newCount = current - 1;
-    set({ hints: newCount });
-    const stats = await DatabaseService.getPlayerStats();
-    stats.hints = newCount;
-    await DatabaseService.savePlayerStats(stats);
-    return true;
+    if (get().hints <= 0) return false;
+    let success = false;
+    const updated = await DatabaseService.updatePlayerStats((stats) => {
+      if (stats.hints <= 0) return stats;
+      success = true;
+      return { ...stats, hints: stats.hints - 1 };
+    });
+    if (success) set({ hints: updated.hints });
+    return success;
   },
 
   addUndos: async (count: number) => {
-    const newCount = get().undos + count;
-    set({ undos: newCount });
-    const stats = await DatabaseService.getPlayerStats();
-    stats.undos = newCount;
-    await DatabaseService.savePlayerStats(stats);
+    const updated = await DatabaseService.updatePlayerStats((stats) => ({
+      ...stats,
+      undos: stats.undos + count,
+    }));
+    set({ undos: updated.undos });
   },
 
   useUndo: async () => {
-    const current = get().undos;
-    if (current <= 0) return false;
-    const newCount = current - 1;
-    set({ undos: newCount });
-    const stats = await DatabaseService.getPlayerStats();
-    stats.undos = newCount;
-    await DatabaseService.savePlayerStats(stats);
-    return true;
+    if (get().undos <= 0) return false;
+    let success = false;
+    const updated = await DatabaseService.updatePlayerStats((stats) => {
+      if (stats.undos <= 0) return stats;
+      success = true;
+      return { ...stats, undos: stats.undos - 1 };
+    });
+    if (success) set({ undos: updated.undos });
+    return success;
   },
 }));

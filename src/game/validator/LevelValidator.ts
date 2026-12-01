@@ -56,12 +56,27 @@ export class LevelValidator {
         const transformedArrows = arrows.map((arrow) => {
           let headX = arrow.head.x;
           let headY = arrow.head.y;
+          let dir = arrow.direction;
           let w = width;
           let h = height;
+
+          const flipDir = (d: typeof dir): typeof dir => {
+            if (d === 'LEFT') return 'RIGHT';
+            if (d === 'RIGHT') return 'LEFT';
+            return d;
+          };
+
+          const rotateDirCw = (d: typeof dir): typeof dir => {
+            if (d === 'UP') return 'RIGHT';
+            if (d === 'RIGHT') return 'DOWN';
+            if (d === 'DOWN') return 'LEFT';
+            return 'UP';
+          };
 
           // Flip horizontally
           if (flip === 1) {
             headX = w - 1 - headX;
+            dir = flipDir(dir);
           }
 
           // Rotate 90 deg clockwise
@@ -70,12 +85,13 @@ export class LevelValidator {
             const nextY = headX;
             headX = nextX;
             headY = nextY;
+            dir = rotateDirCw(dir);
             const temp = w;
             w = h;
             h = temp;
           }
 
-          return `${headX},${headY}:${arrow.direction}`;
+          return `${headX},${headY}:${dir}`;
         });
 
         transformedArrows.sort();

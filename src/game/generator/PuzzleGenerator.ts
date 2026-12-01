@@ -140,17 +140,22 @@ export class PuzzleGenerator {
       const segments: Coord[] = [];
       let isBodyValid = true;
 
-      // Check if we make a straight arrow or bent arrow (if length > 2 and allowBent)
+      // Check if we make a straight arrow or bent arrow (if length >= 2 and allowBent)
       const isBent = allowBent && length >= 2 && prng.next() < 0.25;
 
+      // Build segments ordered from tail (index 0) to head (last index)
       for (let i = length - 1; i >= 0; i--) {
         let segCoord: Coord;
         if (isBent && i === length - 1) {
-          // Bent segment
+          // Bent tail segment branches perpendicular from the segment ahead of it
+          const anchor = {
+            x: headCoord.x + oppVec.x * (length - 2),
+            y: headCoord.y + oppVec.y * (length - 2),
+          };
           const bendDirs = directions.filter((d) => d !== dir && d !== getOppositeDirection(dir));
           const bendDir = prng.pick(bendDirs);
           const bVec = DIRECTION_VECTORS[bendDir];
-          segCoord = { x: headCoord.x + bVec.x, y: headCoord.y + bVec.y };
+          segCoord = { x: anchor.x + bVec.x, y: anchor.y + bVec.y };
         } else {
           segCoord = {
             x: headCoord.x + oppVec.x * i,
@@ -165,7 +170,7 @@ export class PuzzleGenerator {
           isBodyValid = false;
           break;
         }
-        segments.unshift(segCoord);
+        segments.push(segCoord);
       }
 
       if (!isBodyValid || segments.length === 0) {

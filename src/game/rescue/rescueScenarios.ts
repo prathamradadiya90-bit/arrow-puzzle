@@ -142,6 +142,10 @@ export class RescueService {
       height,
       targetArrowCount: 8,
     });
+    fallback.arrows = fallback.arrows.filter(
+      (a) => !a.segments.some((s) => s.x === scenario.targetCoord.x && s.y === scenario.targetCoord.y)
+    );
+    fallback.metadata.arrowCount = fallback.arrows.length;
     fallback.metadata.id = `rescue_${scenario.id}_${seed}`;
     fallback.metadata.title = scenario.name;
     fallback.metadata.mode = 'rescue';

@@ -11,6 +11,7 @@ import { AdService } from '../../services/ads/AdService';
 
 export const GameToolbar: React.FC = () => {
   const gameState = useGameStore((state) => state.gameState);
+  const isAnimating = useGameStore((state) => state.isAnimating);
   const undo = useGameStore((state) => state.undo);
   const restart = useGameStore((state) => state.restart);
   const triggerHint = useGameStore((state) => state.triggerHint);
@@ -27,7 +28,7 @@ export const GameToolbar: React.FC = () => {
   if (!gameState) return null;
 
   const handleUndo = async () => {
-    if (gameState.undoStack.length === 0) return;
+    if (isAnimating || gameState.undoStack.length === 0) return;
     const used = await useUndo();
     if (used) {
       undo();
@@ -45,6 +46,7 @@ export const GameToolbar: React.FC = () => {
   };
 
   const handleHint = async () => {
+    if (isAnimating || gameState.status !== 'playing') return;
     const used = await useHint();
     if (used) {
       triggerHint();
