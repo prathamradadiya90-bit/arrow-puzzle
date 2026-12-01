@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 26,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   headerSubtitle: {
     fontSize: 14,
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   levelBigText: {
     color: '#FFFFFF',
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   playerName: {
     fontSize: 18,
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   },
   statVal: {
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 6,
   },
   statDesc: {

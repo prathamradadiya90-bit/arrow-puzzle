@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   headerSubtitle: {
     fontSize: 12,

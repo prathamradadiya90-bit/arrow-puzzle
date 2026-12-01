@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   headerSubtitle: {
     fontSize: 12,
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   inputCard: {
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1,
     padding: 20,
   },

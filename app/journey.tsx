@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   headerSubtitle: {
     fontSize: 12,
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   },
   worldName: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   worldSubtitle: {

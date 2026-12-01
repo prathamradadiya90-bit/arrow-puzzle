@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   headerSubtitle: {
     fontSize: 12,
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   avatarCircle: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   },
   bossName: {
     fontSize: 17,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   bossTitle: {

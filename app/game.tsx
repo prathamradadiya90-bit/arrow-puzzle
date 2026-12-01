@@ -270,14 +270,14 @@ const styles = StyleSheet.create({
   failedCard: {
     width: '100%',
     maxWidth: 340,
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1.5,
     padding: 24,
     alignItems: 'center',
   },
   failedTitle: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
     marginBottom: 8,
   },
   failedSubtitle: {

@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 320,
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1.5,
     padding: 24,
     alignItems: 'center',

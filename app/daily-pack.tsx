@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   headerSubtitle: {
     fontSize: 12,
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   indexText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   puzzleTitle: {
     fontSize: 15,

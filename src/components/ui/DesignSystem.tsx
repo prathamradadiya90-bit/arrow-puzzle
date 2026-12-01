@@ -174,4 +174,40 @@ const styles = StyleSheet.create({
     width: '100%',
     overflow: 'hidden',
   },
+  stateBox: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.xxl,
+  },
 });
+
+export const EmptyState: React.FC<{
+  title: string;
+  description: string;
+  theme: ThemeDefinition;
+  actionLabel?: string;
+  onAction?: () => void;
+}> = ({ title, description, theme, actionLabel, onAction }) => (
+  <View style={[styles.stateBox, { backgroundColor: theme.background }]}>
+    <Text style={[TYPOGRAPHY.sectionHeading, { color: theme.textPrimary, textAlign: 'center' }]}>
+      {title}
+    </Text>
+    <Text
+      style={[
+        TYPOGRAPHY.secondary,
+        { color: theme.textSecondary, textAlign: 'center', marginTop: SPACING.sm, maxWidth: 280 },
+      ]}
+    >
+      {description}
+    </Text>
+    {actionLabel && onAction && (
+      <FlatButton
+        label={actionLabel}
+        onPress={onAction}
+        theme={theme}
+        style={{ marginTop: SPACING.lg }}
+      />
+    )}
+  </View>
+);

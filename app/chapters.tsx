@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   headerSubtitle: {
     fontSize: 12,
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   numberText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   chapterTitle: {
     fontSize: 16,

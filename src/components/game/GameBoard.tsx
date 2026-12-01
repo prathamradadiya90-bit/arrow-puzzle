@@ -42,6 +42,7 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
   const activeEscapingArrowId = useGameStore((state) => state.activeEscapingArrowId);
 
   const selectedThemeId = useSettingsStore((state) => state.selectedThemeId);
+  const selectedSkinId = useSettingsStore((state) => state.selectedSkinId);
   const reducedMotion = useSettingsStore((state) => state.reducedMotion);
   const theme = getTheme(selectedThemeId);
 
@@ -193,7 +194,16 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
       headColor = '#FFFFFF';
     }
 
-    const strokeWidth = cellSize * 0.32;
+    const isPrecision = selectedSkinId === 'skin_precision';
+    const isRibbon = selectedSkinId === 'skin_ribbon';
+    const isPixel = selectedSkinId === 'skin_retro_pixel';
+    const strokeWidth = isPrecision
+      ? cellSize * 0.22
+      : isRibbon
+      ? cellSize * 0.38
+      : cellSize * 0.32;
+    const strokeCap = isPixel || isPrecision ? 'butt' : 'round';
+    const strokeJoin = isPixel || isPrecision ? 'miter' : 'round';
     const headCoord = arrow.head;
     const headPixel = {
       x: headCoord.x * cellSize + cellSize / 2,
@@ -234,6 +244,18 @@ export const GameBoard: React.FC<GameBoardProps> = () => {
             fill="none"
             stroke={bodyColor}
             strokeWidth={strokeWidth}
+            strokeLinecap={strokeCap}
+            strokeLinejoin={strokeJoin}
+          />
+        )}
+
+        {/* Ribbon center hairline */}
+        {isRibbon && arrow.segments.length > 1 && (
+          <Path
+            d={pathD}
+            fill="none"
+            stroke={theme.boardBackground}
+            strokeWidth={Math.max(1.5, strokeWidth * 0.22)}
             strokeLinecap="round"
             strokeLinejoin="round"
           />

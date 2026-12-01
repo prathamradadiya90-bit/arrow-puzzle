@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 26,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0.5,
   },
   headerSubtitle: {
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   heroBanner: {
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1.5,
     padding: 20,
     marginVertical: 10,
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   },
   dateTitle: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   rewardDesc: {
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   streakCount: {
     color: '#F97316',
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   streakLabel: {
